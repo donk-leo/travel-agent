@@ -4,7 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}可核验的景区行程助手{% endblock %}</title>
+  <meta name="theme-color" content="#103827">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103827'/%3E%3Cpath d='M4 25l8-13 5.5 8 4-5.5L28 25z' fill='%23F3EFE4'/%3E%3C/svg%3E">
+  <title>{% block title %}景区行程助手{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block head %}{% endblock %}
 </head>
@@ -16,16 +18,30 @@
 
   <div class="page">
     <header class="site-header">
+      {#- 纯装饰：山脊剪影 + 太阳，aria-hidden，不承载信息，也不引用外部图片。 -#}
+      <svg class="site-header__art" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice"
+           aria-hidden="true" focusable="false">
+        <circle cx="948" cy="74" r="44" fill="rgba(243,239,228,0.10)"></circle>
+        <circle cx="948" cy="74" r="66" fill="none" stroke="rgba(243,239,228,0.07)" stroke-width="1"></circle>
+        <path d="M0 286 L150 150 L268 236 L402 118 L560 262 L700 176 L860 268 L1010 160 L1200 250 L1200 320 L0 320 Z"
+              fill="rgba(243,239,228,0.055)"></path>
+        <path d="M0 306 L130 214 L250 278 L380 196 L520 292 L660 224 L820 300 L980 226 L1200 288 L1200 320 L0 320 Z"
+              fill="rgba(243,239,228,0.04)"></path>
+      </svg>
+
       <div class="wrap site-header__inner">
-        <div>
-          <h1 class="site-title">可核验的景区行程助手</h1>
+        <div class="site-header__brand">
+          <p class="site-eyebrow">山径 · 景区行程</p>
+          <h1 class="site-title">景区行程助手</h1>
           <p class="site-tagline">每条路线都有出处，每个不确定都标出来；不编距离、不编时间、不编开放信息。</p>
           <p class="site-coverage">目前只覆盖 <strong>长隆 / 白云山 / 武功山</strong>，只用已采集的公开资料（{% if doc_count %}当前 {{ doc_count }} 篇{% else %}收录篇数暂不可用{% endif %}，按三个景区 guides CSV 数据行统计）。没有实时票价、排队、天气与开放状态。</p>
         </div>
-        <p class="view-switch">
-          {%- if current_view == 'auditor' %}<span class="tag">评审视图</span> {% endif -%}
-          <a class="view-switch__link" href="{{ url_for('home', view=other_view, query=query if query else None) }}">{% if current_view == 'visitor' %}切换到评审视图{% else %}切换回访客视图{% endif %}</a>
-        </p>
+        <div class="site-header__aside">
+          <p class="view-switch">
+            {%- if current_view == 'auditor' %}<span class="tag">评审视图</span> {% endif -%}
+            <a class="view-switch__link" href="{{ url_for('home', view=other_view, query=query if query else None) }}">{% if current_view == 'visitor' %}切换到评审视图{% else %}切换回访客视图{% endif %}</a>
+          </p>
+        </div>
       </div>
     </header>
 
@@ -34,6 +50,7 @@
         状态区：徽标 + 免责句（T3.2 已接线）。
         web_app 先把后端 status 归一为 verified / partial / clarify / error；
         免责句只在 verified / partial 时出现，且必须保持逐字不改。
+        首页没有 status 时该区域只作为空的 aria-live 占位，视觉上收起。
       #}
       <div class="status-area" aria-live="polite">
         {% block status %}{% if status is defined and status %}{{ status_badge(status, status_reason if status_reason is defined else '') }}{% endif %}{% endblock %}
@@ -55,6 +72,7 @@
 
     <footer class="site-footer">
       <div class="wrap">
+        <p class="site-footer__brand">山径 · 景区行程助手</p>
         <p><strong>已知限制：</strong>图谱 NEXT 步骤只表示连接顺序，不是道路距离；页面没有实时票价、排队、天气与开放状态。</p>
         <p>不提供预订、支付、导航或叫车服务；资料版权归原站。</p>
       </div>

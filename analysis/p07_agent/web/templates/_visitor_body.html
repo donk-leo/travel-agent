@@ -68,10 +68,10 @@
     {% set day_plan = proposal.day_plan or [] %}
     {% if day_plan|length > 1 %}
       {% for day in day_plan %}
-      <p class="route-chain"><strong>第 {{ day.day }} 天：</strong>
+      <p class="route-chain"><span class="route-chain__day">第 {{ day.day }} 天</span>
         {%- if day.node_ids -%}
           {%- for node_id in day.node_ids -%}
-            {{ names.get(node_id, node_id)|e }}{% if not loop.last %} → {% endif %}
+            <span class="route-chain__stop">{{ names.get(node_id, node_id)|e }}</span>{% if not loop.last %}<span class="route-chain__arrow" aria-hidden="true">→</span>{% endif %}
           {%- endfor -%}
         {%- else -%}
           资料未给出具体顺序
@@ -81,7 +81,7 @@
     {% else %}
       <p class="route-chain">
         {%- for node_id in proposal.node_ids -%}
-          {{ names.get(node_id, node_id)|e }}{% if not loop.last %} → {% endif %}
+          <span class="route-chain__stop">{{ names.get(node_id, node_id)|e }}</span>{% if not loop.last %}<span class="route-chain__arrow" aria-hidden="true">→</span>{% endif %}
         {%- endfor -%}
       </p>
     {% endif %}
@@ -160,7 +160,11 @@
       {% if selected_alt and selected_alt == alt.alt_id %}<span class="tag">当前高亮</span>{% endif %}
     </p>
     {% if alt.node_names %}
-    <p class="route-chain">{{ alt.node_names|join(' → ')|e }}</p>
+    <p class="route-chain">
+      {%- for name in alt.node_names -%}
+        <span class="route-chain__stop">{{ name|e }}</span>{% if not loop.last %}<span class="route-chain__arrow" aria-hidden="true">→</span>{% endif %}
+      {%- endfor -%}
+    </p>
     {% endif %}
     {% if alt.reason %}
     <p class="muted">{{ alt.reason|e }}</p>

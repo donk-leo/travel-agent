@@ -1100,14 +1100,14 @@ def _render_failure_page():
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>处理失败 · 可核验的景区行程助手</title>
+  <title>处理失败 · 景区行程助手</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
   <div class="page">
     <header class="site-header"><div class="wrap site-header__inner"><div>
-      <h1 class="site-title">可核验的景区行程助手</h1>
+      <h1 class="site-title">景区行程助手</h1>
     </div></div></header>
     <main id="main-content" class="wrap">
       <div class="status-area" aria-live="polite">
@@ -1137,13 +1137,13 @@ _SECURITY_PAGE = """<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · 可核验的景区行程助手</title>
+  <title>{{ title }} · 景区行程助手</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <div class="page">
     <header class="site-header"><div class="wrap site-header__inner"><div>
-      <h1 class="site-title">可核验的景区行程助手</h1>
+      <h1 class="site-title">景区行程助手</h1>
     </div></div></header>
     <main id="main-content" class="wrap">
       <section aria-labelledby="security-title">

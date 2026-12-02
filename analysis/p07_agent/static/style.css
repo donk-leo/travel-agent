@@ -1,33 +1,47 @@
 /* ==========================================================================
-   T3.1 设计系统 —— 唯一样式表
-   口径来源：docs/optimization/PRODUCT_SPEC.md §5.2 / §5.3 / §5.6 / §9
-   原则：零外部依赖（无 CDN、无外部字体、无图标库、无 JS 框架）；
-        移动优先；375px 无横向滚动；正文与徽标对比度 >= 4.5:1。
-   图标一律使用 Unicode 字符，不引入 SVG 文件或图标字体。
+   可核验的景区行程助手 · 视觉系统
+   ---------------------------------------------------------------------------
+   气质：旅行手账 / 山野纸张。暖纸底、深林绿、陶土橙、细线描边。
+   原则不变：
+     * 零外部资源（无 CDN、无外部字体、无图标库、无 JS 框架）；
+     * 移动优先，375px 无横向滚动；正文与徽标对比度 >= 4.5:1；
+     * 图标一律 Unicode 字符；状态色仍与 PRODUCT_SPEC §5.3 逐字一致。
+   保留的契约选择器（测试依赖，勿改块首）：
+     :root / :focus-visible / .skip-link / .stepper__step--waiting /
+     .status-badge--{verified,partial,clarify,error} / .route-chain /
+     .query-echo__text / .evidence-card__quote / .audit-panels .muted /
+     .table-scroll / .diagram__scroll / @media (prefers-reduced-motion: reduce)
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. 调色板（唯一来源）
-   四状态色值与 PRODUCT_SPEC §5.3 完全一致，未做微调。
-   注意：凡是同一条规则里同时声明前景色与背景色的地方，都写六位字面量色值，
-   以便对比度可被脚本逐条复算（见 web/README.md 的对比度表）。
+   1. 设计变量（唯一来源）
    -------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
 
-  /* 基础色 */
+  /* 纸张与墨色 */
   --color-ink: #1A2028;
   --color-ink-soft: #4A5560;
-  --color-canvas: #F5F7F9;
-  --color-surface: #FFFFFF;
-  --color-line: #CBD4DC;
+  --color-canvas: #F7F3EA;
+  --color-surface: #FFFDF8;
+  --color-line: #E3DACA;
   --color-line-strong: #7C8791;
+
+  /* 主色：深林绿；辅助：陶土、阳光金、雾蓝 */
   --color-accent: #14532D;
   --color-accent-ink: #FFFFFF;
-  --color-accent-soft: #ECF3EE;
+  --color-accent-soft: #E8EFE3;
+  --color-forest-deep: #103827;
+  --color-forest: #1B4A34;
+  --color-cream: #F3EFE4;
+  --color-clay: #A14A2A;
+  --color-clay-soft: #F7E8DF;
+  --color-gold: #9A6B18;
+  --color-gold-soft: #FBF0D9;
+  --color-mist: #E7EBEF;
   --color-focus: #0B5FB4;
 
-  /* 四状态（PRODUCT_SPEC §5.3） */
+  /* 四状态（PRODUCT_SPEC §5.3，逐字不改） */
   --status-verified-fg: #1E6B34;
   --status-verified-bg: #E8F5EC;
   --status-partial-fg: #8A5A00;
@@ -37,12 +51,14 @@
   --status-error-fg: #A12622;
   --status-error-bg: #FDECEA;
 
-  /* 字体：只用系统栈，不加载任何字体文件 */
+  /* 字体：只用系统栈 */
   --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans SC",
     "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Source Han Serif SC",
+    "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
 
-  /* 间距 */
+  /* 节奏 */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -51,20 +67,21 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  /* 圆角与阴影 */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-sm: 0.35rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(26, 32, 40, 0.08),
-    0 4px 12px rgba(26, 32, 40, 0.06);
 
-  /* 版心：用 rem，不用固定 px 宽度 */
-  --wrap: 68rem;
+  --shadow-card: 0 1px 2px rgba(26, 32, 40, 0.05),
+    0 10px 30px -18px rgba(26, 32, 40, 0.35);
+  --shadow-lift: 0 2px 4px rgba(26, 32, 40, 0.06),
+    0 18px 40px -22px rgba(26, 32, 40, 0.4);
+
+  --wrap: 72rem;
 }
 
 /* --------------------------------------------------------------------------
-   2. 基础重置（移动优先，不设固定宽度）
+   2. 基础重置
    -------------------------------------------------------------------------- */
 *,
 *::before,
@@ -80,15 +97,25 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
   color: #1A2028;
-  background-color: #F5F7F9;
+  background-color: #F7F3EA;
+  background-image:
+    radial-gradient(72rem 44rem at 108% -12%, rgba(20, 83, 45, 0.10), transparent 62%),
+    radial-gradient(48rem 34rem at -12% 8%, rgba(161, 74, 42, 0.07), transparent 58%);
+  background-attachment: fixed;
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.65;
+  line-height: 1.68;
+  text-rendering: optimizeLegibility;
 }
 
 img,
-video,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
 canvas {
   max-width: 100%;
   height: auto;
@@ -99,22 +126,30 @@ canvas {
    -------------------------------------------------------------------------- */
 h1,
 h2,
-h3 {
+h3,
+h4 {
   margin: 0 0 var(--space-3);
-  line-height: 1.3;
+  line-height: 1.28;
   overflow-wrap: break-word;
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: clamp(2rem, 5.4vw, 3.3rem);
+  letter-spacing: 0.01em;
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
 }
 
 h3 {
-  font-size: 1.0625rem;
+  font-size: 1.15rem;
+}
+
+h4 {
+  font-size: 1.02rem;
 }
 
 p {
@@ -124,7 +159,7 @@ p {
 ul,
 ol {
   margin: 0 0 var(--space-3);
-  padding-left: 1.25rem;
+  padding-left: 1.3rem;
 }
 
 li + li {
@@ -134,7 +169,12 @@ li + li {
 a {
   color: #14532D;
   text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: #A14A2A;
 }
 
 strong {
@@ -142,7 +182,7 @@ strong {
 }
 
 hr {
-  margin: var(--space-4) 0;
+  margin: var(--space-5) 0;
   border: 0;
   border-top: 1px solid var(--color-line);
 }
@@ -159,17 +199,56 @@ dd {
   margin: 0;
 }
 
+code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  padding: 0.1em 0.36em;
+  border-radius: var(--radius-sm);
+  background: #F1EDE2;
+  color: #2B333B;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: #F4F0E6;
+  color: #1A2028;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
 main > section {
   margin-top: var(--space-6);
 }
 
+main > section > h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+main > section > h2::before {
+  content: "";
+  flex: none;
+  width: 0.34rem;
+  height: 1.05em;
+  border-radius: var(--radius-pill);
+  background: var(--color-clay);
+}
+
 /* --------------------------------------------------------------------------
-   4. 焦点与可访问性工具
-   焦点环 3px，与白底对比度 6.34:1（见 README 跨规则组合表）。
+   4. 聚焦与可访问性工具
    -------------------------------------------------------------------------- */
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .visually-hidden {
@@ -179,14 +258,33 @@ main > section {
   margin: -1px;
   padding: 0;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
 
-.muted {
-  color: var(--color-ink-soft);
+.skip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 50;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  background-color: #14532D;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 0.18s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 /* --------------------------------------------------------------------------
@@ -205,59 +303,110 @@ main > section {
   padding-inline: var(--space-4);
 }
 
-main.wrap {
-  flex: 1 1 auto;
-  padding-block: var(--space-5) var(--space-6);
+main {
+  flex: 1 0 auto;
+  padding-block: var(--space-6) var(--space-7);
 }
 
-.skip-link {
-  position: absolute;
-  top: var(--space-2);
-  left: var(--space-2);
-  z-index: 20;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  color: #FFFFFF;
-  background-color: #14532D;
-  font-size: 0.9375rem;
-  text-decoration: none;
-  transform: translateY(-200%);
-}
-
-.skip-link:focus {
-  transform: translateY(0);
+.muted {
+  color: var(--color-ink-soft);
+  font-size: 0.94rem;
 }
 
 /* --------------------------------------------------------------------------
-   6. 页头
+   6. 页头：深林绿的山脊与太阳
    -------------------------------------------------------------------------- */
 .site-header {
-  color: #1A2028;
-  background-color: #FFFFFF;
-  border-bottom: 1px solid var(--color-line);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(155deg, #16452F 0%, #103827 58%, #0C2C1F 100%);
+  color: #F3EFE4;
+  border-bottom: 1px solid rgba(243, 239, 228, 0.16);
+}
+
+/* 等高线纹理 */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10%;
+  z-index: -1;
+  background-image: repeating-radial-gradient(
+    circle at 82% 118%,
+    rgba(243, 239, 228, 0.07) 0,
+    rgba(243, 239, 228, 0.07) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+  opacity: 0.75;
+  transform: rotate(-6deg);
+}
+
+.site-header__art {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: -1;
+  width: 100%;
+  height: 72%;
+  pointer-events: none;
 }
 
 .site-header__inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-block: var(--space-4);
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-6) var(--space-6);
+}
+
+.site-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #C9D8C4;
+}
+
+.site-eyebrow::before {
+  content: "◈";
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  color: #D8A75A;
 }
 
 .site-title {
-  margin-bottom: var(--space-2);
-  font-size: 1.5rem;
+  margin-bottom: var(--space-3);
+  color: #F7F3E8;
+  text-wrap: balance;
 }
 
 .site-tagline {
-  max-width: 48rem;
-  color: var(--color-ink-soft);
-  font-size: 1rem;
+  max-width: 38rem;
+  margin-bottom: var(--space-3);
+  font-size: 1.02rem;
+  color: #E4EBDD;
 }
 
 .site-coverage {
+  max-width: 42rem;
   margin-bottom: 0;
-  font-size: 0.875rem;
+  font-size: 0.86rem;
+  color: #C2D0BE;
+}
+
+.site-coverage strong {
+  color: #F0E9D6;
+  letter-spacing: 0.03em;
+}
+
+.site-header__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .view-switch {
@@ -265,55 +414,163 @@ main.wrap {
 }
 
 .view-switch__link {
-  font-size: 0.9375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(243, 239, 228, 0.45);
+  border-radius: var(--radius-pill);
+  color: #F3EFE4;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.view-switch__link:hover {
+  background: rgba(243, 239, 228, 0.12);
+  border-color: rgba(243, 239, 228, 0.8);
+  color: #FFFFFF;
+}
+
+.view-switch .tag {
+  background: rgba(243, 239, 228, 0.14);
+  color: #F3EFE4;
+  border-color: rgba(243, 239, 228, 0.3);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.12rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: #ECF3EE;
+  color: #14532D;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------
-   7. 查询区（表单必须有可见 <label>）
+   7. 按钮 / 表单 / 芯片
    -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.9rem;
+  padding: 0.6rem 1.35rem;
+  border: 1px solid #0F3D29;
+  border-radius: var(--radius-pill);
+  background-color: #14532D;
+  background-image: linear-gradient(180deg, #1B6136 0%, #14532D 100%);
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -10px rgba(20, 83, 45, 0.8);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 22px -12px rgba(20, 83, 45, 0.9);
+  color: #FFFFFF;
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn--secondary {
+  background-color: #FFFFFF;
+  background-image: none;
+  color: #14532D;
+  border-color: #14532D;
+  box-shadow: none;
+}
+
+.btn--secondary:hover {
+  background: #ECF3EE;
+  color: #14532D;
+}
+
 .query-form {
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background-color: var(--color-surface);
+  background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
 
 .query-form__label {
-  display: block;
-  margin-bottom: var(--space-2);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-ink);
 }
 
 .query-form__hint {
-  margin-bottom: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: 0.88rem;
   color: var(--color-ink-soft);
-  font-size: 0.9375rem;
 }
 
-textarea {
-  display: block;
+.query-form textarea {
   width: 100%;
-  max-width: 100%;
-  min-height: 6rem;
-  margin-bottom: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-line-strong);
+  min-height: 9.5rem;
+  padding: var(--space-4);
+  border: 1.5px solid var(--color-line-strong);
   border-radius: var(--radius-md);
+  background: #FFFEFB;
   color: #1A2028;
-  background-color: #FFFFFF;
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.55;
+  font: inherit;
+  font-size: 1.02rem;
+  line-height: 1.65;
   resize: vertical;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.query-form textarea::placeholder {
+  color: #6B747D;
+}
+
+.query-form textarea:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(20, 83, 45, 0.12);
+}
+
+.query-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.examples__label {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
 }
 
 .examples {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -325,135 +582,1136 @@ textarea {
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-line-strong);
+  min-height: 2.35rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #CBDFC6;
   border-radius: var(--radius-pill);
-  color: #14532D;
   background-color: #ECF3EE;
-  font: inherit;
-  font-size: 0.9375rem;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.query-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* --------------------------------------------------------------------------
-   8. 按钮
-   -------------------------------------------------------------------------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: #FFFFFF;
-  background-color: #14532D;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: box-shadow 0.15s ease;
-}
-
-.btn:hover {
-  box-shadow: 0 2px 6px rgba(20, 83, 45, 0.35);
-}
-
-.btn--secondary {
   color: #14532D;
-  background-color: #FFFFFF;
-  border-color: #14532D;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+.chip:hover {
+  transform: translateY(-1px);
+  background: #DFEBD9;
+  border-color: #14532D;
+  color: #10422A;
+}
+
+.example-banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: #FFF4D6;
+  color: #1A2028;
+  font-size: 0.92rem;
 }
 
 /* --------------------------------------------------------------------------
-   9. 状态区（状态徽标 + 免责句 + 行程可行性）
+   8. 状态区与四状态徽标
    -------------------------------------------------------------------------- */
 .status-area {
   margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 253, 248, 0.92);
+  box-shadow: var(--shadow-card);
+}
+
+/* 首页没有状态徽标：保留空的 aria-live 容器，视觉上收起。 */
+.status-area:not(:has(.status-badge)) {
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.5rem;
   margin: 0 0 var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid currentColor;
+  padding: 0.35rem 0.95rem 0.35rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .status-badge__icon {
-  font-size: 1.125em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+  font-size: 1rem;
   line-height: 1;
 }
 
-/* 四状态：颜色 + 图标 + 文字三重编码；色值逐字采用 §5.3 */
+.status-badge__desc {
+  margin: 0 0 var(--space-2);
+  font-size: 0.92rem;
+  color: var(--color-ink-soft);
+}
+
+.status-badge__reason {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
 .status-badge--verified {
   color: #1E6B34;
   background-color: #E8F5EC;
+  border: 1px solid #B9DCC3;
 }
 
 .status-badge--partial {
   color: #8A5A00;
   background-color: #FFF4D6;
+  border: 1px solid #EBD08A;
 }
 
 .status-badge--clarify {
   color: #1F5FA8;
   background-color: #E7F0FB;
+  border: 1px solid #B9D2EE;
 }
 
 .status-badge--error {
   color: #A12622;
   background-color: #FDECEA;
-}
-
-.status-badge__desc {
-  margin: 0 0 var(--space-2);
-  color: var(--color-ink-soft);
-}
-
-.status-badge__reason {
-  margin: 0 0 var(--space-2);
+  border: 1px solid #EBB9B4;
 }
 
 .disclaimer-line {
-  margin: 0 0 var(--space-2);
+  margin: var(--space-3) 0 0;
   padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  color: #1A2028;
+  border-left: 3px solid var(--color-clay);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background-color: #FFFFFF;
-  font-size: 1rem;
+  color: #1A2028;
+  font-size: 0.92rem;
+}
+
+.reasons {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons__item {
+  position: relative;
+  margin-top: var(--space-1);
+  padding-left: 1.15rem;
+  font-size: 0.92rem;
+  color: var(--color-ink-soft);
+}
+
+.reasons__item::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--color-clay);
   font-weight: 700;
 }
 
-.feasibility {
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid #8A5A00;
+.status-note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.92rem;
+  color: var(--color-ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   9. 卡片与通用块
+   -------------------------------------------------------------------------- */
+.card {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.card + .card {
+  margin-top: var(--space-4);
+}
+
+.card__title {
+  margin-bottom: var(--space-2);
+}
+
+.cache-notice {
+  border-style: dashed;
+  border-color: #C9BFA9;
+  background: #FBF7EC;
+}
+
+.cache-notice__title {
+  margin-bottom: var(--space-1);
+}
+
+.result-message {
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--color-accent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: #F2F7EE;
+  font-size: 1.04rem;
+}
+
+.query-echo {
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, rgba(232, 239, 227, 0.85), rgba(255, 253, 248, 0.95));
+}
+
+.query-echo > h2 {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.query-echo__text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+  line-height: 1.55;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   10. 首页
+   -------------------------------------------------------------------------- */
+.hero {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+  margin-top: var(--space-2);
+}
+
+.hero__kicker {
+  margin: 0 0 var(--space-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-clay);
+}
+
+.hero__title {
+  margin-bottom: var(--space-3);
+  font-size: clamp(1.9rem, 4.6vw, 2.8rem);
+}
+
+.hero__lead {
+  max-width: 34rem;
+  margin-bottom: var(--space-5);
+  font-size: 1.02rem;
+  color: var(--color-ink-soft);
+}
+
+.hero__points {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.hero__points li {
+  margin: 0;
+  padding-left: 1.9rem;
+  position: relative;
+  font-size: 0.94rem;
+  color: var(--color-ink-soft);
+}
+
+.hero__points li::before {
+  position: absolute;
+  left: 0;
+  top: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.hero__points li:nth-child(1)::before {
+  content: "1";
+}
+
+.hero__points li:nth-child(2)::before {
+  content: "2";
+}
+
+.hero__points li:nth-child(3)::before {
+  content: "3";
+}
+
+.hero__points strong {
+  display: block;
+  margin-bottom: 0.1rem;
+  color: var(--color-ink);
+  font-size: 0.98rem;
+}
+
+.hero__coverage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero__coverage li {
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid #D9D0BF;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 253, 248, 0.7);
+  font-size: 0.82rem;
+  color: var(--color-ink-soft);
+}
+
+.hero__coverage li::before {
+  content: "▲";
+  margin-right: 0.35em;
+  font-size: 0.62em;
+  color: var(--color-accent);
+  vertical-align: 0.15em;
+}
+
+/* --------------------------------------------------------------------------
+   11. 行程时间线
+   -------------------------------------------------------------------------- */
+.itinerary-section > .muted {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.itinerary {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.itinerary-day {
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.itinerary-day__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-forest-deep);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.itinerary-day__title::before {
+  content: "DAY";
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: #D8A75A;
+}
+
+.day-meta {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  font-size: 0.88rem;
+  color: var(--color-ink-soft);
+}
+
+.timeline {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 1.55rem;
+  list-style: none;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 0.4rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  border-left: 2px dashed #D8CFBD;
+}
+
+.itinerary-period {
+  position: relative;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--slot, var(--color-accent));
   border-radius: var(--radius-md);
+  background: #FFFEFB;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.itinerary-period:hover {
+  box-shadow: var(--shadow-card);
+  transform: translateX(2px);
+}
+
+.itinerary-period::before {
+  content: "";
+  position: absolute;
+  left: -2.02rem;
+  top: 1.45rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--slot, var(--color-accent));
+  box-shadow: 0 0 0 2px var(--slot, var(--color-accent));
+}
+
+.itinerary-period:first-child {
+  margin-top: 0;
+}
+
+.period-morning {
+  --slot: #B7791F;
+}
+
+.period-noon {
+  --slot: #A14A2A;
+}
+
+.period-afternoon {
+  --slot: #14532D;
+}
+
+.period-evening {
+  --slot: #3B4C7A;
+}
+
+.period-other {
+  --slot: #6B747D;
+}
+
+.period__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.period__label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--slot, var(--color-accent)) 12%, #FFFFFF);
+  color: var(--slot, var(--color-accent));
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.time-range {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.time-range.is-explicit {
+  padding: 0.14rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background-color: #ECF3EE;
+  color: #1A2028;
+}
+
+.time-range.is-absent {
+  color: var(--color-ink-soft);
+}
+
+.time-range.is-absent::before {
+  content: "○ ";
+  color: #9AA3AB;
+}
+
+.itinerary-period__title {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  color: var(--color-ink);
+}
+
+.stay {
+  margin-bottom: var(--space-2);
+}
+
+.stay__text {
+  display: block;
+  color: #2B333B;
+}
+
+.stop-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.stop-list__item {
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid #DCD3C2;
+  border-radius: var(--radius-pill);
+  background: #F8F4EA;
+  font-size: 0.9rem;
+}
+
+.stop-list__item::before {
+  content: "▸ ";
+  color: var(--color-clay);
+  font-size: 0.8em;
+}
+
+.period__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.duration-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.duration-source {
+  font-size: 0.76rem;
+  color: var(--color-ink-soft);
+}
+
+.duration-chip.is-template {
+  background: #FBF0D9;
+  color: #7A4E00;
+}
+
+.duration-chip.is-source {
+  background: #E8F5EC;
+  color: #1E6B34;
+}
+
+.duration-chip.is-unknown {
+  background: #EEF0F2;
+  color: #4A5560;
+}
+
+.duration-source.is-template {
+  color: #7A4E00;
+}
+
+.duration-source.is-source {
+  color: #1E6B34;
+}
+
+.meal-block,
+.rest-block {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: #FBF6E9;
+  border: 1px dashed #D8C9A6;
+}
+
+.rest-block {
+  background: #F0F4F7;
+  border-color: #C6D2DC;
+}
+
+.meal-block--unknown,
+.rest-block--unknown {
+  background: #F8F6F1;
+  border-color: #DAD3C6;
+}
+
+.meal-block__title,
+.rest-block__title {
+  margin: 0 0 0.2rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.meal-block__note,
+.rest-block__note {
+  margin: 0 0 0.15rem;
+  font-size: 0.92rem;
+}
+
+.meal-block__meta,
+.rest-block__meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-ink-soft);
+}
+
+.fatigue-note {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: #FDF6E7;
+  border-left: 3px solid #D8A75A;
+}
+
+.fatigue-note__label {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #7A4E00;
+}
+
+.fatigue-note__text {
+  font-size: 0.9rem;
+  color: #2B333B;
+}
+
+.period-unknowns {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed #CFC5B2;
+  border-radius: var(--radius-md);
+  background: #FAF7EF;
+}
+
+.period-unknowns__title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.period-unknowns__list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+  color: var(--color-ink-soft);
+}
+
+/* 折叠入口（证据） */
+.evidence {
+  margin-top: var(--space-3);
+  border: 1px solid #E1D8C7;
+  border-radius: var(--radius-md);
+  background: #FCFAF3;
+}
+
+.evidence > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #14532D;
+  list-style: none;
+}
+
+.evidence > summary::-webkit-details-marker {
+  display: none;
+}
+
+.evidence > summary::before {
+  content: "▸";
+  display: inline-block;
+  font-size: 0.8em;
+  color: var(--color-clay);
+  transition: transform 0.16s ease;
+}
+
+.evidence[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.evidence__body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* --------------------------------------------------------------------------
+   12. 路线顺序
+   -------------------------------------------------------------------------- */
+.route-chain {
+  margin: var(--space-3) 0;
+  font-size: 1rem;
+  line-height: 2.15;
+  overflow-wrap: anywhere;
+}
+
+.route-chain__stop {
+  display: inline-block;
+  padding: 0.16rem 0.62rem;
+  border: 1px solid #DCD3C2;
+  border-radius: var(--radius-pill);
+  background: #F8F4EA;
+  font-size: 0.92rem;
+  white-space: normal;
+}
+
+.route-chain__arrow {
+  margin: 0 0.34rem;
+  color: var(--color-clay);
+  font-weight: 700;
+}
+
+.route-chain__day {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.route-note {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: #FFF4D6;
+  color: #6B4300;
+  font-size: 0.9rem;
+}
+
+.segments {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.segment {
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.segment__route {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.evidence-heading {
+  margin-top: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.route-uncertainties {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid #E7D9B8;
+  background: #FFFBF1;
+}
+
+.route-uncertainties > summary {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #7A4E00;
+}
+
+.route-uncertainties ul {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   13. 证据卡
+   -------------------------------------------------------------------------- */
+.evidence-card {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: #FFFFFF;
+}
+
+.evidence-card__title {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.evidence-card__list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: 0.84rem;
+}
+
+.evidence-card__term {
+  color: var(--color-ink-soft);
+  font-weight: 600;
+}
+
+.evidence-card__docid {
+  font-size: 0.82rem;
+}
+
+.evidence-card__quote {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-gold);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: #F2F5F7;
+  color: #2B333B;
+  font-size: 0.92rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.evidence-card__span {
+  margin: var(--space-2) 0 0;
+  font-size: 0.78rem;
+  color: var(--color-ink-soft);
+}
+
+.evidence-card__missing {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: #FFF4D6;
   color: #8A5A00;
-  background-color: #FFF4D6;
-  font-size: 0.9375rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.point-evidence {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid #E6DDCB;
+  border-radius: var(--radius-md);
+  background: #FFFDF8;
+}
+
+.point-evidence__name {
+  margin: 0 0 0.1rem;
+  font-weight: 700;
+}
+
+.point-evidence__status {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   14. 路线示意图
+   -------------------------------------------------------------------------- */
+.diagram-block {
+  margin-top: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.diagram-block > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  font-weight: 600;
+  color: var(--color-accent);
+  list-style: none;
+}
+
+.diagram-block > summary::-webkit-details-marker {
+  display: none;
+}
+
+.diagram-block > summary::before {
+  content: "▸";
+  color: var(--color-clay);
+  transition: transform 0.16s ease;
+}
+
+.diagram-block[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.diagram {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.diagram__caption {
+  margin-bottom: var(--space-2);
+  font-size: 0.88rem;
+  color: var(--color-ink-soft);
+}
+
+.diagram__caption strong {
+  color: var(--color-ink);
+}
+
+.diagram__meta {
+  margin: 0 0 var(--space-3);
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+}
+
+.diagram__scroll {
+  overflow-x: auto;
+  padding: var(--space-2);
+  border: 1px solid #E6DDCB;
+  border-radius: var(--radius-md);
+  background: #FBF8F1;
+}
+
+.diagram__svg {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.diagram__band--d1 {
+  fill: #EDF4EA;
+}
+
+.diagram__band--d2 {
+  fill: #FBF0DE;
+}
+
+.diagram__band--d3 {
+  fill: #EAF0F7;
+}
+
+.diagram__band--d4 {
+  fill: #F6EBE6;
+}
+
+.diagram__day-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.diagram__day-label--d1 {
+  fill: #1E6B34;
+}
+
+.diagram__day-label--d2 {
+  fill: #8A5A00;
+}
+
+.diagram__day-label--d3 {
+  fill: #1F5FA8;
+}
+
+.diagram__day-label--d4 {
+  fill: #A12622;
+}
+
+.diagram__box {
+  fill: #FFFDF8;
+  stroke-width: 1.6;
+}
+
+.diagram__box--d1 {
+  stroke: #2F7A4A;
+}
+
+.diagram__box--d2 {
+  stroke: #B7791F;
+}
+
+.diagram__box--d3 {
+  stroke: #3B6FA8;
+}
+
+.diagram__box--d4 {
+  stroke: #A14A2A;
+}
+
+.diagram__box--unknown {
+  stroke-dasharray: 5 4;
+  fill: #F4F1E9;
+}
+
+.diagram__name {
+  fill: #1A2028;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.diagram__node-id {
+  fill: #4A5560;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.diagram__line {
+  stroke-width: 2;
+}
+
+.diagram__line--d1 {
+  stroke: #2F7A4A;
+}
+
+.diagram__line--d2 {
+  stroke: #B7791F;
+}
+
+.diagram__line--d3 {
+  stroke: #3B6FA8;
+}
+
+.diagram__line--d4 {
+  stroke: #A14A2A;
+}
+
+.diagram__line--missing {
+  stroke: #8B8271;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+.diagram__arrowhead--d1 {
+  fill: #2F7A4A;
+}
+
+.diagram__arrowhead--d2 {
+  fill: #B7791F;
+}
+
+.diagram__arrowhead--d3 {
+  fill: #3B6FA8;
+}
+
+.diagram__arrowhead--d4 {
+  fill: #A14A2A;
+}
+
+.diagram__edge-note,
+.diagram__missing-note {
+  fill: #4A5560;
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.diagram__node > a {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   15. 备选路线 / 地点 / 建议 / 未核验
+   -------------------------------------------------------------------------- */
+.alt-card {
+  position: relative;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.alt-card:hover {
+  box-shadow: var(--shadow-lift);
+}
+
+.alt-card--selected {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.14);
+}
+
+.alt-card--selected::after {
+  content: "当前选择";
+  position: absolute;
+  top: -0.7rem;
+  right: var(--space-4);
+  padding: 0.05rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.alt-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.poi-group > summary {
+  padding: 0.2rem 0;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.poi-list {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
+}
+
+@media (min-width: 40em) {
+  .poi-list {
+    columns: 2;
+    column-gap: var(--space-5);
+  }
+
+  .poi-list li {
+    break-inside: avoid;
+  }
 }
 
 .unknowns {
@@ -466,347 +1724,419 @@ textarea {
 }
 
 .unknowns__item {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-line-strong);
+  margin: 0;
+  padding: 0.22rem 0.7rem;
+  border: 1px dashed #C9C0AE;
   border-radius: var(--radius-pill);
-  font-size: 0.875rem;
+  color: var(--color-ink-soft);
+  font-size: 0.84rem;
 }
 
-.badge-gallery {
+.unknowns__item::before {
+  content: "?";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  background: #E7E2D5;
+  color: #4A5560;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.05em;
+  text-align: center;
+}
+
+.feasibility {
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: #FFF4D6;
+  color: #8A5A00;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  list-style: none;
-}
-
-.badge-gallery > li {
-  margin: 0;
-}
-
-.person-note {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid #1F5FA8;
-  border-radius: var(--radius-md);
-  color: #1F5FA8;
-  background-color: #E7F0FB;
-  font-size: 0.9375rem;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
 }
 
 /* --------------------------------------------------------------------------
-   10. 进度区（四阶段，静态渲染，T3.7 接后端状态）
+   16. 进度页
    -------------------------------------------------------------------------- */
+.progress {
+  max-width: 52rem;
+}
+
+.progress__current {
+  margin: var(--space-2) 0 var(--space-2);
+  font-size: 1rem;
+  color: var(--color-ink-soft);
+}
+
+.progress__current strong {
+  color: var(--color-ink);
+}
+
 .stepper {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
   padding: 0;
   list-style: none;
+  counter-reset: step;
 }
 
 .stepper__step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon label"
+    "icon meta";
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: #4A5560;
+}
+
+.stepper__icon {
+  grid-area: icon;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  color: #4A5560;
-  background-color: #FFFFFF;
-  font-size: 0.9375rem;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: #F1EDE2;
+  font-size: 0.95rem;
+}
+
+.stepper__label {
+  grid-area: label;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.stepper__meta {
+  grid-area: meta;
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+}
+
+.stepper__step--waiting {
+  border-color: var(--color-line-strong);
 }
 
 .stepper__step--done {
-  color: #1E6B34;
+  border-color: #B9DCC3;
   background-color: #E8F5EC;
-  border-color: #1E6B34;
+  color: #1E6B34;
+}
+
+.stepper__step--done .stepper__label {
+  color: #1E6B34;
+}
+
+.stepper__step--done .stepper__icon {
+  background: #FFFFFF;
 }
 
 .stepper__step--active {
-  color: #1F5FA8;
+  border-color: #9DC2E8;
   background-color: #E7F0FB;
-  border-color: #1F5FA8;
-  font-weight: 700;
+  color: #1F5FA8;
+  box-shadow: 0 0 0 4px rgba(31, 95, 168, 0.1);
+}
+
+.stepper__step--active .stepper__label {
+  color: #1F5FA8;
+}
+
+.stepper__step--active .stepper__icon {
+  background: #FFFFFF;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(31, 95, 168, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(31, 95, 168, 0);
+  }
 }
 
 /* --------------------------------------------------------------------------
-   11. 卡片与行程
+   17. 评审视图
    -------------------------------------------------------------------------- */
-.card {
-  margin: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-card);
+.audit-panels {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 2px dashed #D7CDBA;
 }
 
-.card + .card {
-  margin-top: var(--space-4);
-}
-
-.card__title {
-  margin-bottom: var(--space-2);
-}
-
-.day-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin: 0 0 var(--space-3);
+.audit-panels > h2 {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--color-ink-soft);
-  font-size: 0.9375rem;
 }
 
-.periods {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
+.audit-panels .muted {
+  overflow-wrap: anywhere;
+}
+
+.audit-panel {
+  margin-top: var(--space-3);
+}
+
+.audit-panel > summary {
+  font-weight: 600;
+  color: var(--color-accent);
   list-style: none;
 }
 
-.period {
-  margin: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+.audit-panel > summary::-webkit-details-marker {
+  display: none;
 }
 
-.period + .period {
-  margin-top: 0;
+.audit-panel > summary::before {
+  content: "▸";
+  margin-right: 0.4rem;
+  color: var(--color-clay);
 }
 
-.period__label {
-  display: block;
-  margin-bottom: var(--space-1);
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+.audit-panel[open] > summary::before {
+  content: "▾";
 }
 
-.stay {
-  margin: 0;
-}
-
-.stay__name {
-  font-weight: 700;
-}
-
-.stay__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-1) 0 0;
-}
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  color: #14532D;
-  background-color: #ECF3EE;
-  font-size: 0.8125rem;
-}
-
-/* --------------------------------------------------------------------------
-   12. 证据区（每点/每段可就地展开）
-   -------------------------------------------------------------------------- */
-.evidence {
-  margin-top: var(--space-2);
-}
-
-.evidence > summary {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: #14532D;
-  font-weight: 600;
-}
-
-.evidence-card {
-  margin-top: var(--space-2);
-  padding: var(--space-3);
-  border-left: 3px solid var(--color-line-strong);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.evidence-card__list {
+.audit-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  font-size: 0.92rem;
+}
+
+.audit-list dt {
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.audit-list dd ul {
   margin: 0;
 }
 
-.evidence-card__term {
-  font-weight: 700;
-}
-
-.evidence-card__quote {
-  display: inline-block;
-  max-width: 100%;
+.audit-tools {
   margin: var(--space-2) 0 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  color: #2B333B;
-  background-color: #F2F5F7;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
 }
 
-/* --------------------------------------------------------------------------
-   13. 地点列表与建议
-   -------------------------------------------------------------------------- */
-.poi-group > summary {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font-weight: 600;
-}
-
-.poi-list {
-  margin: var(--space-1) 0 0;
-}
-
-/* --------------------------------------------------------------------------
-   14. 提示条（示例数据标注等）
-   -------------------------------------------------------------------------- */
-.example-banner {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 2px dashed #8A5A00;
-  border-radius: var(--radius-md);
-  color: #1A2028;
-  background-color: #FFF4D6;
-  font-size: 0.9375rem;
-}
-
-/* --------------------------------------------------------------------------
-   15. 页脚
-   -------------------------------------------------------------------------- */
-.site-footer {
-  margin-top: var(--space-6);
-  padding-block: var(--space-5);
-  border-top: 1px solid var(--color-line);
-  color: #3C4650;
-  background-color: #E8EDF1;
-  font-size: 0.875rem;
-}
-
-.site-footer p {
-  margin: 0 0 var(--space-1);
-}
-
-/* --------------------------------------------------------------------------
-   16. 长文本容器（pre / 表格可收缩，不撑破 375px）
-   -------------------------------------------------------------------------- */
-pre {
-  max-width: 100%;
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3);
-  overflow-x: auto;
-  border-radius: var(--radius-md);
-  color: #1A2028;
-  background-color: #F2F5F7;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-code {
-  font-family: var(--font-mono);
-  overflow-wrap: anywhere;
+.audit-tools li + li {
+  margin-top: var(--space-2);
 }
 
 .table-scroll {
-  max-width: 100%;
+  margin-top: var(--space-3);
   overflow-x: auto;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9375rem;
+  font-size: 0.88rem;
+}
+
+caption {
+  text-align: left;
 }
 
 th,
 td {
-  padding: var(--space-2);
+  padding: 0.5rem 0.65rem;
   border-bottom: 1px solid var(--color-line);
   text-align: left;
   vertical-align: top;
 }
 
-/* --------------------------------------------------------------------------
-   17. 断点
-   基础样式面向移动端（375px 起）；40em / 64em 向上增强；
-   另保留 max-width: 480px 的小屏微调断点。
-   -------------------------------------------------------------------------- */
-@media (min-width: 40em) {
-  .site-header__inner {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-
-  .site-title {
-    font-size: 1.875rem;
-  }
-
-  .query-form {
-    padding: var(--space-5);
-  }
-
-  .card {
-    padding: var(--space-5);
-  }
+thead th {
+  background: #F3EFE4;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-soft);
 }
 
-@media (min-width: 64em) {
+tbody th {
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   18. 页脚
+   -------------------------------------------------------------------------- */
+.site-footer {
+  flex: none;
+  margin-top: var(--space-7);
+  padding-block: var(--space-6);
+  background: #0F3323;
+  color: #DCE6D6;
+  font-size: 0.86rem;
+}
+
+.site-footer p {
+  margin-bottom: var(--space-2);
+}
+
+.site-footer strong {
+  color: #F3EFE4;
+}
+
+.site-footer__brand {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+  color: #F3EFE4;
+}
+
+/* --------------------------------------------------------------------------
+   19. 中等屏幕
+   -------------------------------------------------------------------------- */
+@media (min-width: 40em) {
   .wrap {
     padding-inline: var(--space-6);
   }
 
-  .periods {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .site-header__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    padding-block: var(--space-7);
+  }
+
+  .site-header__aside {
+    justify-content: flex-end;
+    padding-bottom: 0.35rem;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: var(--space-7);
+    margin-top: var(--space-4);
+  }
+
+  .hero__title {
+    margin-top: var(--space-2);
+  }
+
+  .query-form {
+    padding: var(--space-6);
+  }
+
+  .itinerary-day {
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .status-area {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .audit-list {
+    grid-template-columns: 12rem minmax(0, 1fr);
   }
 }
 
+/* --------------------------------------------------------------------------
+   20. 大屏
+   -------------------------------------------------------------------------- */
+@media (min-width: 64em) {
+  .stepper {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stepper__step {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "icon"
+      "label"
+      "meta";
+    justify-items: start;
+    gap: 0.35rem;
+  }
+
+  .timeline {
+    padding-left: 1.9rem;
+  }
+
+  .itinerary-period::before {
+    left: -2.36rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   21. 小屏微调（375px 仍不横向滚动）
+   -------------------------------------------------------------------------- */
 @media (max-width: 480px) {
   .wrap {
     padding-inline: var(--space-3);
   }
 
-  .site-tagline {
-    font-size: 0.9375rem;
+  .site-header__inner {
+    padding-block: var(--space-5);
   }
 
-  .status-badge {
-    padding: var(--space-2) var(--space-3);
+  .site-title {
+    font-size: 1.9rem;
   }
 
-  .actions .btn {
-    flex: 1 1 100%;
+  .status-area {
+    padding: var(--space-3);
   }
 
+  .query-form {
+    padding: var(--space-4);
+  }
+
+  .itinerary-day {
+    padding: var(--space-4);
+  }
+
+  .timeline {
+    padding-left: 1.25rem;
+  }
+
+  .itinerary-period::before {
+    left: -1.72rem;
+  }
+
+  .btn,
   .query-form__actions .btn {
-    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .btn--secondary {
+    width: 100%;
+  }
+
+  .evidence-card__list {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }
 
 /* --------------------------------------------------------------------------
-   18. 减弱动效
-   本样式表不含关键帧动画；如用户要求减少动效，一律关闭过渡。
+   22. 减少动态效果
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -820,813 +2150,37 @@ td {
     animation: none !important;
   }
 }
-
 /* --------------------------------------------------------------------------
-   19. T3.2 双视图接线新增样式
-   只做布局与占位样式；四状态色值不变；不新增“同一条规则内 color + background”
-   的色对，因此 README §5.2 的对比度表仍然逐对成立。
-   375px 下全部单列，长串（route-chain / pre / 表格）自带换行或横向滚动容器。
+   22. 细节补丁：模板里存在但不需要独立版式的类
    -------------------------------------------------------------------------- */
 
-/* 页头视图切换：标签 + 链接一行，窄屏可折行但不拆断链接文字 */
-.view-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.site-header__brand {
+  max-width: 48rem;
 }
 
-.view-switch__link {
-  white-space: nowrap;
-}
-
-/* 查询回显与结果说明 */
-.query-echo__text {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--color-line-strong);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  overflow-wrap: anywhere;
-}
-
-.result-message {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  overflow-wrap: anywhere;
-}
-
-/* 状态区里的原因清单与失败说明 */
-.reasons {
-  margin: 0 0 var(--space-2);
-  padding-left: 1.25rem;
-}
-
-.reasons__item {
-  overflow-wrap: anywhere;
-}
-
-.status-note {
-  margin: 0 0 var(--space-2);
-  color: var(--color-ink-soft);
-  overflow-wrap: anywhere;
-}
-
-/* 行程停留点正文：可能是一整句模板文案，必须能折行 */
-.stay__text {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-/* 路线顺序：文字箭头，不是地图 */
-.route-chain {
-  margin: 0 0 var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-.route-note {
-  margin: 0 0 var(--space-2);
-  color: var(--color-ink-soft);
-  overflow-wrap: anywhere;
-}
-
-/* T3.4 证据卡占位：虚线框，明确标注“待接入”，不放假数据 */
-.evidence-slot {
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-md);
-}
-
-.evidence-slot > summary,
-.route-uncertainties > summary,
-.audit-panel > summary {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-/* 需要进一步确认（T3.2）：虚线框，与正文区分 */
-.route-uncertainties {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-md);
-}
-
-/* 备选路线（T2.4 预留）：无数据时整块不渲染 */
-.alt-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-}
-
-.alt-card--selected {
-  border-width: 2px;
-  border-color: var(--color-accent);
-}
-
-/* 评审视图面板 */
-.audit-panels {
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 2px solid var(--color-line-strong);
-}
-
-.audit-panel {
-  margin-top: var(--space-3);
-}
-
-.audit-panel > summary {
-  margin-bottom: var(--space-2);
-}
-
-.audit-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-}
-
-.audit-list dt {
+.status-badge__text {
   font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.audit-list dd {
-  margin: 0 0 var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-.audit-tools {
-  margin: 0;
-}
-
-.audit-tools li {
-  overflow-wrap: anywhere;
-}
-
-/* 表单里的示例标签 */
-.examples__label {
-  margin: 0 0 var(--space-2);
-  color: var(--color-ink-soft);
-  font-size: 0.9375rem;
-}
-
-@media (min-width: 40em) {
-  .audit-list {
-    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
-  }
-
-  .audit-list dd {
-    margin-bottom: var(--space-1);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   20. T3.4 证据卡接线新增样式
-   只做布局与缺失态；四状态色值不变（缺失态借用 partial 的琥珀色，作为
-   非文本边框 + 粗体文字，不新增“同一条规则内 color + background”色对，
-   因此 README 的对比度表仍然逐对成立）。
-   375px 下全部单列；摘句与长名称自带 overflow-wrap，不撑破版心。
-   -------------------------------------------------------------------------- */
-
-/* 每段证据的标题与列表 */
-.evidence-heading {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: 1rem;
-}
-
-.segments {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.segment {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.segment__route {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-/* 停留点分组（一个时段内可能有多处停留点） */
-.evidence__body {
-  margin-top: var(--space-2);
-}
-
-.point-evidence {
-  margin-top: var(--space-2);
-}
-
-.point-evidence + .point-evidence {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--color-line);
-}
-
-.point-evidence__name {
-  margin: 0 0 var(--space-1);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.point-evidence__status {
-  margin: 0;
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
-}
-
-/* 证据卡内的文字块 */
-.evidence-card__title {
-  margin: 0 0 var(--space-1);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.evidence-card__docid {
-  overflow-wrap: anywhere;
-}
-
-.evidence-card__span {
-  margin: var(--space-2) 0 0;
-  color: var(--color-ink-soft);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-
-/* 缺失态：固定文案「未找到来源」，琥珀色左边框 + 粗体，不只靠颜色 */
-.evidence-card__missing {
-  margin: var(--space-2) 0 0;
-  padding: var(--space-2) 0 var(--space-2) var(--space-3);
-  border-left: 3px solid #8A5A00;
-  color: #8A5A00;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-/* --------------------------------------------------------------------------
-   23. T3.3 路线示意图（服务端渲染的内联 SVG，不是地图）
-   口径：方框的上下位置只表示资料里的先后顺序，x/y 只是排版，不代表真实方位。
-   本节的深色只用于 fill / stroke，不新增「同一规则内 color + background-color」
-   的色对，所以 web/README.md §5.2 的 22 对仍然逐对成立。
-   窄屏只在 .diagram__scroll 里横向滚动，页面本身不出现横向滚动。
-   -------------------------------------------------------------------------- */
-.diagram-block {
-  margin: var(--space-3) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background-color: #FFFFFF;
-}
-
-.diagram-block > summary {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.diagram {
-  margin: var(--space-3) 0 0;
-}
-
-.diagram__caption {
-  margin: 0 0 var(--space-2);
-  color: var(--color-ink);
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-}
-
-.diagram__meta {
-  margin: 0 0 var(--space-2);
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.diagram__scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  padding-block: var(--space-1);
-}
-
-.diagram__scroll:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.diagram__svg {
-  display: block;
-  max-width: none;
-  font-family: var(--font-sans);
-}
-
-/* 天底色（>=3 天可区分；第 5 天起循环使用同一组色，天号始终以文字标出） */
-.diagram__band--d1 { fill: #E8F5EC; }
-.diagram__band--d2 { fill: #E7F0FB; }
-.diagram__band--d3 { fill: #FFF4D6; }
-.diagram__band--d4 { fill: #FDECEA; }
-
-.diagram__day-label {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.diagram__day-label--d1 { fill: #1E6B34; }
-.diagram__day-label--d2 { fill: #1F5FA8; }
-.diagram__day-label--d3 { fill: #8A5A00; }
-.diagram__day-label--d4 { fill: #A12622; }
-
-/* 节点框：白底 + 当天色描边 + 深色文字（对比度 >= 4.5:1） */
-.diagram__box {
-  fill: #FFFFFF;
-  stroke-width: 2;
-}
-
-.diagram__box--d1 { stroke: #1E6B34; }
-.diagram__box--d2 { stroke: #1F5FA8; }
-.diagram__box--d3 { stroke: #8A5A00; }
-.diagram__box--d4 { stroke: #A12622; }
-
-/* 虚线框 = 图谱未收录该节点（不只靠颜色区分） */
-.diagram__box--unknown {
-  stroke-dasharray: 4 3;
-}
-
-.diagram__name {
-  fill: var(--color-ink);
-  font-size: 15px;
-}
-
-.diagram__node-id {
-  fill: var(--color-ink-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-.diagram__edge-note {
-  fill: var(--color-ink-soft);
-  font-size: 12px;
-}
-
-.diagram__missing-note {
-  fill: #8A5A00;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* 箭头：实线 + 箭头 marker；没有 NEXT 边的段只有虚线，没有箭头 */
-.diagram__line {
-  stroke-width: 2;
-}
-
-.diagram__line--d1 { stroke: #1E6B34; }
-.diagram__line--d2 { stroke: #1F5FA8; }
-.diagram__line--d3 { stroke: #8A5A00; }
-.diagram__line--d4 { stroke: #A12622; }
-
-.diagram__line--missing {
-  stroke: #8A5A00;
-  stroke-width: 2;
-  stroke-dasharray: 5 4;
-}
-
-.diagram__arrowhead--d1 { fill: #1E6B34; }
-.diagram__arrowhead--d2 { fill: #1F5FA8; }
-.diagram__arrowhead--d3 { fill: #8A5A00; }
-.diagram__arrowhead--d4 { fill: #A12622; }
-
-.diagram__link:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* 指针设备上给节点框加粗描边，提示「可点」 */
-@media (hover: hover) {
-  .diagram__link:hover .diagram__box {
-    stroke-width: 3;
-  }
-}
-
-/* 键盘聚焦时同时加粗描边 + 下划线，不只靠颜色 */
-.diagram__link:focus-visible .diagram__box {
-  stroke-width: 3;
-}
-
-.diagram__link:hover .diagram__name,
-.diagram__link:focus-visible .diagram__name {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-
-/* --------------------------------------------------------------------------
-   24. T3.5 时间线 / 行程卡（竖轴 + 时段卡）
-   口径：一天一组、一个时段一张卡；时间段与时长来源必须可见，未知一律用固定
-   文案（「资料未给出」/「未找到餐饮点，请以现场为准」）。
-   本节只做布局与底色/描边：凡声明 color 的规则都不配 background-color，
-   只声明 background-color 的规则也不配 color。因此 web/README.md §5.2 的
-   22 对“同一条规则内 color + background”仍然逐对成立（与 T3.3 / T3.4 同一做法）。
-   窄屏靠竖轴左侧留白 + minmax(0, 1fr)，页面不出现横向滚动。
-   -------------------------------------------------------------------------- */
-.itinerary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-}
-
-.itinerary-day {
-  margin: 0;
-}
-
-.itinerary-day__title {
-  margin: 0 0 var(--space-2);
-  font-size: 1.125rem;
-}
-
-/* 竖轴：虚线只占时段卡左侧留白，不占横向版心 */
-.timeline {
-  --axis: 0.55rem;
-  position: relative;
-  margin: 0;
-  padding: 0 0 0 var(--space-5);
-  list-style: none;
-}
-
-.timeline::before {
-  content: "";
-  position: absolute;
-  top: 0.35rem;
-  bottom: 0.35rem;
-  left: var(--axis);
-  width: 2px;
-  background-color: var(--color-line-strong);
-}
-
-.itinerary-period {
-  position: relative;
-  margin: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-}
-
-.itinerary-period + .itinerary-period {
-  margin-top: var(--space-3);
-}
-
-/* 竖轴上的时段圆点：颜色只是辅助，时段名始终以文字给出 */
-.itinerary-period::before {
-  content: "";
-  position: absolute;
-  top: 1.05rem;
-  left: calc(-1 * var(--space-5) + var(--axis) - 0.3rem);
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background-color: var(--color-line-strong);
-  box-shadow: 0 0 0 3px var(--color-surface);
-}
-
-.period-morning::before { background-color: #1E6B34; }
-.period-noon::before { background-color: #8A5A00; }
-.period-afternoon::before { background-color: #1F5FA8; }
-.period-evening::before { background-color: #A12622; }
-
-.period__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-}
-
-.period__head .period__label {
-  margin: 0;
-}
-
-.itinerary-period__title {
-  margin: 0 0 var(--space-1);
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
-
-/* 时间段：资料钟点实线，未知虚线，文字逐字给出依据 */
-.time-range {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.75rem;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: 0.875rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.time-range.is-explicit {
-  border: 1px solid var(--color-accent);
-  background-color: var(--color-accent-soft);
-}
-
-.time-range.is-absent {
-  border: 1px dashed var(--color-line-strong);
-  background-color: var(--color-surface);
-}
-
-/* 停留点列表（按图谱顺序，不是步行顺序） */
-.stop-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.stop-list__item {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.stop-list__item + .stop-list__item {
-  margin-top: 0;
-}
-
-/* 时长：区间 + 来源标签必须同时出现；模板区间与资料时长视觉可区分 */
-.period__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-}
-
-.duration-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.75rem;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font-size: 0.875rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.duration-chip.is-template {
-  border-style: dashed;
-  background-color: var(--color-canvas);
-}
-
-.duration-chip.is-source {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent-soft);
-}
-
-.duration-chip.is-unknown {
-  border-style: dashed;
-  background-color: var(--color-surface);
-}
-
-.duration-source {
-  color: var(--color-ink-soft);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.duration-source.is-template {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-canvas);
-}
-
-.duration-source.is-source {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-accent-soft);
-}
-
-/* 餐饮块：中午固定一块；无数据时逐字「未找到餐饮点，请以现场为准」 */
-.meal-block {
-  margin: var(--space-3) 0 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-left: 4px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-canvas);
-}
-
-.meal-block--unknown {
-  border-left-style: dashed;
-  border-left-color: #8A5A00;
-  background-color: var(--color-surface);
-}
-
-.meal-block__title {
-  margin: 0 0 var(--space-1);
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-
-.meal-block__note {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.meal-block__meta {
-  margin: var(--space-1) 0 0;
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
-}
-
-/* 休息块：与餐饮块分开，缺数据时显式「资料未给出」 */
-.rest-block {
-  margin: var(--space-2) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-left: 4px solid #1F5FA8;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-}
-
-.rest-block--unknown {
-  border-left-style: dashed;
-  background-color: var(--color-surface);
-}
-
-.rest-block__title {
-  margin: 0 0 var(--space-1);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.rest-block__note {
-  margin: 0;
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-}
-
-.rest-block__meta {
-  margin: var(--space-1) 0 0;
-  color: var(--color-ink-soft);
-  font-size: 0.8125rem;
-}
-
-/* 体力/人群提示：规划假设，不是资料结论 */
-.fatigue-note {
-  margin: var(--space-3) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid #8A5A00;
-  border-left-width: 4px;
-  border-radius: var(--radius-md);
-  background-color: #FFF4D6;
-  font-size: 0.9375rem;
-}
-
-.fatigue-note__label {
-  display: block;
-  font-weight: 700;
-}
-
-.fatigue-note__text {
-  overflow-wrap: anywhere;
-}
-
-/* 未核验项：逐条列出，不折叠、不截断 */
-.period-unknowns {
-  margin: var(--space-3) 0 0;
-  padding-top: var(--space-2);
-  border-top: 1px dashed var(--color-line);
-}
-
-.period-unknowns__title {
-  margin: 0 0 var(--space-1);
-  color: var(--color-ink-soft);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.period-unknowns__list {
-  margin: 0;
-  padding-left: 1.25rem;
+  letter-spacing: 0.01em;
 }
 
 .period-unknowns__item {
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-@media (min-width: 64em) {
-  .itinerary-period {
-    padding: var(--space-4);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   25. T3.7 任务化进度页（四阶段真实状态；复用第 10 节的 .stepper 色值）
-   只做布局，不新增「同一条规则内 color + background」的色对。
-   -------------------------------------------------------------------------- */
-.stepper--progress {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.stepper--progress .stepper__step {
-  width: 100%;
-  min-width: 0;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
-
-.stepper__icon {
-  flex: 0 0 auto;
-  line-height: 1;
-}
-
-.stepper__label {
-  min-width: 0;
-}
-
-.stepper__meta {
-  margin-left: auto;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  color: var(--color-ink-soft);
 }
 
 .progress__live {
-  margin-bottom: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
 }
 
-.progress__current {
-  margin: 0 0 var(--space-3);
+.stepper--progress {
+  margin-top: var(--space-3);
 }
 
-@media (max-width: 30em) {
-  .stepper--progress .stepper__meta {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
+.diagram__link {
+  color: inherit;
 }
 
-/* --------------------------------------------------------------------------
-   26. T3.8 移动端与无障碍收口（只补规则，不重写既有样式）
-   验收口径：375px 无横向滚动、控件边界与焦点环 >=3:1、长串必须能折行。
-   说明：--color-line（#CBD4DC，1.5:1）只用于卡片/表格等**装饰性分隔线**，
-   WCAG 1.4.11 不要求装饰线达标；所有可交互控件的边界一律用
-   --color-line-strong（3.66:1）或品牌色（>=9:1）。
-   -------------------------------------------------------------------------- */
-
-/* 跳转链接也是触控目标：键盘聚焦时可见，且高度 >=44px */
-.skip-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-
-/* 进度页等待阶段：药丸边界用 line-strong（3.66:1），不只靠文字区分阶段 */
-.stepper__step--waiting {
-  border-color: var(--color-line-strong);
-}
-
-/* 可能包含 doc_id / 文件名 / URL 片段的文本块：一律允许断行，避免撑破 375px */
-.status-badge,
-.status-badge__desc,
-.status-badge__reason,
-.disclaimer-line,
-.person-note,
-.example-banner,
-.site-coverage,
-.progress__current,
-.tag,
-.audit-panels,
-.audit-panels .muted {
-  overflow-wrap: anywhere;
+.diagram__link:focus-visible {
+  outline-offset: 4px;
+  border-radius: 4px;
 }
